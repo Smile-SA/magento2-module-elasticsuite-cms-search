@@ -1,21 +1,17 @@
 name: 'CI'
 
-# Maintenance line for Magento 2.4.4 and 2.4.5. These releases have no Mage-OS equivalent:
-# they are installed from the Mage-OS mirror of Magento, which needs no Magento credentials.
+# The module is checked against Mage-OS (https://repo.mage-os.org/), which needs no Magento credentials.
+# Elasticsuite 2.11.x supports Magento 2.4.6 to 2.4.8 (Mage-OS 1.0.0 to 2.x).
 
 on:
   pull_request: ~
   push:
     branches:
-      - 'master'
       - '[0-9]+.[0-9]+.x'
 
 jobs:
   static-analysis:
     runs-on: 'ubuntu-latest'
-    env:
-      # Magento 2.4.5 depends on packages with known security advisories.
-      COMPOSER_NO_SECURITY_BLOCKING: 1
 
     steps:
       - name: 'Checkout'
@@ -24,7 +20,7 @@ jobs:
       - name: 'Install PHP'
         uses: 'shivammathur/setup-php@v2'
         with:
-          php-version: '8.1'
+          php-version: '8.4'
           coverage: 'none'
           tools: 'composer:v2'
 
@@ -41,12 +37,15 @@ jobs:
 
       - name: 'Install dependencies'
         run: |
-          # Install the whole Magento 2.4.5 release, so that the Magento modules match the framework version.
+          # Install the whole latest Mage-OS release supported by Elasticsuite 2.11, so that the Magento modules match the framework version.
           jq 'del(.repositories)' composer.json > composer.json.tmp && mv composer.json.tmp composer.json
-          composer config repositories.magento-mirror '{"type": "composer", "url": "https://mirror.mage-os.org/", "canonical": false}'
+          composer config repositories.mage-os '{"type": "composer", "url": "https://repo.mage-os.org/", "canonical": false}'
           for plugin in mage-os/magento-composer-installer mage-os/composer-dependency-version-audit-plugin mage-os/inventory-composer-installer magento/magento-composer-installer magento/composer-dependency-version-audit-plugin magento/inventory-composer-installer php-http/discovery; do composer config "allow-plugins.$plugin" false; done
-          composer require --dev --no-update "magento/product-community-edition:2.4.5.*"
+          composer require --dev --no-update "mage-os/product-community-edition:2.*"
           composer update --prefer-dist
+
+      - name: 'Run composer audit'
+        run: 'composer audit --format=plain'
 
       - name: 'Run Parallel Lint'
         run: 'vendor/bin/parallel-lint --exclude vendor .'
@@ -68,14 +67,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: 'Magento 2.4.4'
-            php: '8.1'
-            project: 'magento/project-community-edition:2.4.4.*'
-            repository: 'https://mirror.mage-os.org/'
-          - name: 'Magento 2.4.5'
-            php: '8.1'
-            project: 'magento/project-community-edition:2.4.5.*'
-            repository: 'https://mirror.mage-os.org/'
+          - name: 'Mage-OS 1.0.1 (Magento 2.4.6)'
+            php: '8.2'
+            project: 'mage-os/project-community-edition:1.0.1'
+            repository: 'https://repo.mage-os.org/'
+          - name: 'Mage-OS 1.0.x (Magento 2.4.7)'
+            php: '8.3'
+            project: 'mage-os/project-community-edition:1.0.*'
+            repository: 'https://repo.mage-os.org/'
+          - name: 'Mage-OS 2.x (Magento 2.4.8)'
+            php: '8.4'
+            project: 'mage-os/project-community-edition:2.*'
+            repository: 'https://repo.mage-os.org/'
     env:
       # The older releases depend on packages with known security advisories.
       COMPOSER_NO_SECURITY_BLOCKING: 1

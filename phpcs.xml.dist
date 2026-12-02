@@ -15,15 +15,14 @@
     <config name="php_version" value="80100"/>
 
     <rule ref="SmileLab">
-        <!-- The native "mixed" type is not used: the code generator of Magento 2.4.4 and 2.4.5 cannot handle it -->
+        <!-- No native parameter and return types: they would break the classes extending this module,
+             and the code is shared with the 2.10.x line (Magento 2.4.4 and 2.4.5) -->
         <exclude name="SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingAnyTypeHint"/>
         <exclude name="SlevomatCodingStandard.TypeHints.ParameterTypeHint.MissingNativeTypeHint"/>
         <exclude name="SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingAnyTypeHint"/>
         <exclude name="SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint"/>
         <!-- Ignored rules due to legacy code -->
         <exclude name="Magento2.Exceptions.DirectThrow.FoundDirectThrow"/>
-        <exclude name="Magento2.Legacy.InstallUpgrade.ObsoleteInstallSchemaScript"/>
-        <exclude name="Magento2.Legacy.InstallUpgrade.ObsoleteUpgradeSchemaScript"/>
     </rule>
 
     <file>.</file>
