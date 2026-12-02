@@ -1,39 +1,27 @@
 <?php
-/**
- * Smile_ElasticsuiteCms install schema
- *
- * DISCLAIMER
- *
- * Do not edit or add to this file if you wish to upgrade Smile Elastic Suite to newer
- * versions in the future.
- *
- * @category  Smile
- * @package   Smile\ElasticsuiteCms
- * @author    Fanny DECLERCK <fadec@smile.fr>
- * @copyright 2016 Smile
- */
+
+declare(strict_types=1);
+
 namespace Smile\ElasticsuiteCms\Setup;
 
-use \Magento\Framework\Setup\InstallSchemaInterface;
-use \Magento\Framework\Setup\ModuleContextInterface;
-use \Magento\Framework\Setup\SchemaSetupInterface;
-use \Magento\Eav\Setup\EavSetup;
+use Magento\Framework\DB\Ddl\Table;
+use Magento\Framework\Setup\InstallSchemaInterface;
+use Magento\Framework\Setup\ModuleContextInterface;
+use Magento\Framework\Setup\SchemaSetupInterface;
 
 /**
- * Install Schema for Training Seller
+ * Install Schema for Elasticsuite CMS search
  *
- * @package   Smile\Seller\Setup
  * @copyright 2016 Smile
  */
 class InstallSchema implements InstallSchemaInterface
 {
     /**
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      * Installs DB schema for the module
      *
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      * @param SchemaSetupInterface   $setup   The setup interface
      * @param ModuleContextInterface $context The module Context
-     *
      * @return void
      */
     public function install(SchemaSetupInterface $setup, ModuleContextInterface $context)
@@ -48,7 +36,7 @@ class InstallSchema implements InstallSchemaInterface
             $table,
             'is_searchable',
             [
-                'type'     => \Magento\Framework\DB\Ddl\Table::TYPE_BOOLEAN,
+                'type'     => Table::TYPE_BOOLEAN,
                 'nullable' => false,
                 'default'  => '0',
                 'comment'  => 'If cms page is searchable',
