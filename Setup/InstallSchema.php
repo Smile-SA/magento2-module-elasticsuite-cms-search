@@ -1,5 +1,19 @@
 <?php
 
+/**
+ * Smile_ElasticsuiteCms install schema
+ *
+ * DISCLAIMER
+ *
+ * Do not edit or add to this file if you wish to upgrade Smile Elastic Suite to newer
+ * versions in the future.
+ *
+ * @category  Smile
+ * @package   Smile\ElasticsuiteCms
+ * @author    Fanny DECLERCK <fadec@smile.fr>
+ * @copyright 2016 Smile
+ */
+
 declare(strict_types=1);
 
 namespace Smile\ElasticsuiteCms\Setup;
@@ -10,8 +24,9 @@ use Magento\Framework\Setup\ModuleContextInterface;
 use Magento\Framework\Setup\SchemaSetupInterface;
 
 /**
- * Install Schema for Elasticsuite CMS search
+ * Install Schema for Training Seller
  *
+ * @package   Smile\Seller\Setup
  * @copyright 2016 Smile
  */
 class InstallSchema implements InstallSchemaInterface
