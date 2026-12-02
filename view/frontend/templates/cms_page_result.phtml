@@ -13,12 +13,20 @@
 * @license   Open Software License ("OSL") v. 3.0
 */
 -->
+<?php
+/** @var \Smile\ElasticsuiteCms\Block\Page\Result $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
 <div class="search results">
-    <h2><?php echo __('Results in cms pages.')?></h2>
+    <h2><?= $escaper->escapeHtml(__('Results in cms pages.')) ?></h2>
 
     <ul>
-        <?php foreach ($block->getPageCollection() as $currentPage) : ?>
-            <li><a href="<?php echo $block->getPageUrl($currentPage->getId())?>"><?php echo $currentPage->getTitle(); ?></a></li>
+        <?php foreach ($block->getPageCollection() as $currentPage): ?>
+            <li>
+                <a href="<?= $escaper->escapeUrl($block->getPageUrl($currentPage->getId())) ?>">
+                    <?= $escaper->escapeHtml($currentPage->getTitle()) ?>
+                </a>
+            </li>
         <?php endforeach; ?>
     </ul>
 </div>

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DISCLAIMER
  *
@@ -11,16 +12,20 @@
  * @copyright 2016 Smile
  * @license   Open Software License ("OSL") v. 3.0
  */
+
+declare(strict_types=1);
+
 namespace Smile\ElasticsuiteCms\Model\Autocomplete\Page;
 
-use Magento\Search\Model\Autocomplete\DataProviderInterface;
-use Magento\Search\Model\QueryFactory;
-use Magento\Search\Model\Autocomplete\ItemFactory;
-use Magento\Store\Model\StoreManagerInterface;
-use Smile\ElasticsuiteCore\Helper\Autocomplete as ConfigurationHelper;
-use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\CollectionFactory as CmsCollectionFactory;
-use Smile\ElasticsuiteCore\Model\Autocomplete\Terms\DataProvider as TermDataProvider;
 use Magento\Framework\Event\ManagerInterface as EventManager;
+use Magento\Search\Model\Autocomplete\DataProviderInterface;
+use Magento\Search\Model\Autocomplete\ItemFactory;
+use Magento\Search\Model\QueryFactory;
+use Magento\Store\Model\Store;
+use Magento\Store\Model\StoreManagerInterface;
+use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\CollectionFactory as CmsCollectionFactory;
+use Smile\ElasticsuiteCore\Helper\Autocomplete as ConfigurationHelper;
+use Smile\ElasticsuiteCore\Model\Autocomplete\Terms\DataProvider as TermDataProvider;
 
 /**
  * Catalog product autocomplete data provider.
@@ -34,53 +39,27 @@ class DataProvider implements DataProviderInterface
     /**
      * Autocomplete type
      */
-    const AUTOCOMPLETE_TYPE = "cms_page";
+    public const AUTOCOMPLETE_TYPE = "cms_page";
 
     /**
      * Autocomplete result item factory
-     *
-     * @var ItemFactory
      */
-    protected $itemFactory;
+    protected ItemFactory $itemFactory;
 
     /**
      * Query factory
-     *
-     * @var QueryFactory
      */
-    protected $queryFactory;
-
-    /**
-     * @var TermDataProvider
-     */
-    protected $termDataProvider;
-
-    /**
-     * @var CmsCollectionFactory
-     */
-    protected $cmsCollectionFactory;
-
-    /**
-     * @var ConfigurationHelper
-     */
-    protected $configurationHelper;
+    protected QueryFactory $queryFactory;
 
     /**
      * Store manager
-     *
-     * @var \Magento\Store\Model\StoreManagerInterface
      */
-    protected $storeManager;
-
-    /**
-     * @var EventManager
-     */
-    protected $eventManager;
+    protected StoreManagerInterface $storeManager;
 
     /**
      * @var string Autocomplete result type
      */
-    private $type;
+    private string $type;
 
     /**
      * Constructor.
@@ -97,23 +76,22 @@ class DataProvider implements DataProviderInterface
     public function __construct(
         ItemFactory $itemFactory,
         QueryFactory $queryFactory,
-        TermDataProvider $termDataProvider,
-        CmsCollectionFactory $cmsCollectionFactory,
-        ConfigurationHelper $configurationHelper,
+        protected TermDataProvider $termDataProvider,
+        protected CmsCollectionFactory $cmsCollectionFactory,
+        protected ConfigurationHelper $configurationHelper,
         StoreManagerInterface $storeManager,
-        EventManager $eventManager,
+        protected EventManager $eventManager,
         $type = self::AUTOCOMPLETE_TYPE
     ) {
         $this->itemFactory          = $itemFactory;
         $this->queryFactory         = $queryFactory;
-        $this->termDataProvider     = $termDataProvider;
-        $this->cmsCollectionFactory = $cmsCollectionFactory;
-        $this->configurationHelper  = $configurationHelper;
-        $this->eventManager         = $eventManager;
         $this->type                 = $type;
         $this->storeManager         = $storeManager;
     }
+
     /**
+     * Get the autocomplete type.
+     *
      * @return string
      */
     public function getType()
@@ -122,58 +100,40 @@ class DataProvider implements DataProviderInterface
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritdoc
      */
     public function getItems()
     {
         $result = [];
         if ($this->configurationHelper->isEnabled($this->getType())) {
             $pageCollection = $this->getCmsPageCollection();
-            if ($pageCollection) {
-                foreach ($pageCollection as $page) {
-                    $item = $this->itemFactory->create(
-                        [
-                            'title' => $page->getTitle(),
-                            'url'   => $this->storeManager->getStore()->getBaseUrl(). $page->getIdentifier(),
-                            'type'  => $this->getType(),
-                        ]
-                    );
+            /** @var Store $store */
+            $store = $this->storeManager->getStore();
+            foreach ($pageCollection as $page) {
+                $item = $this->itemFactory->create(
+                    [
+                        'title' => $page->getTitle(),
+                        'url'   => $store->getBaseUrl() . $page->getIdentifier(),
+                        'type'  => $this->getType(),
+                    ]
+                );
 
-                    $this->eventManager->dispatch(
-                        'smile_elasticsuite_cms_search_autocomplete_page_item',
-                        ['page' => $page, 'item' => $item]
-                    );
+                $this->eventManager->dispatch(
+                    'smile_elasticsuite_cms_search_autocomplete_page_item',
+                    ['page' => $page, 'item' => $item]
+                );
 
-                    $result[] = $item;
-                }
-            }    
+                $result[] = $item;
+            }
         }
 
         return $result;
     }
 
     /**
-     * List of search terms suggested by the search terms data daprovider.
-     *
-     * @return array
-     */
-    private function getSuggestedTerms()
-    {
-        $terms = array_map(
-            function (\Magento\Search\Model\Autocomplete\Item $termItem) {
-                return $termItem->getTitle();
-            },
-            $this->termDataProvider->getItems()
-        );
-
-        return $terms;
-    }
-
-    /**
      * Suggested pages collection.
-     * Returns null if no suggested search terms.
      *
-     * @return \Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\Collection|null
+     * @return \Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\Collection
      */
     private function getCmsPageCollection()
     {
