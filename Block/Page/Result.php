@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * DISCLAIMER
+ * Do not edit or add to this file if you wish to upgrade Smile Elastic Suite to newer
+ * versions in the future.
+ *
+ * @category  Smile
+ * @package   Smile\ElasticsuiteCms
+ * @author    Fanny DECLERCK <fadec@smile.fr>
+ * @copyright 2016 Smile
+ * @license   Open Software License ("OSL") v. 3.0
+ */
+
 declare(strict_types=1);
 
 namespace Smile\ElasticsuiteCms\Block\Page;
@@ -17,6 +29,10 @@ use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\CollectionFactory as
  * Plugin that happend custom fields dedicated to search configuration
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ *
+ * @category Smile
+ * @package  Smile\ElasticsuiteCms
+ * @author   Fanny DECLERCK <fadec@smile.fr>
  */
 class Result extends Template
 {
