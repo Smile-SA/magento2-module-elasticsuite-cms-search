@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DISCLAIMER
  *
@@ -13,8 +14,12 @@
  * @license   Open Software License ("OSL") v. 3.0
  */
 
-\Magento\Framework\Component\ComponentRegistrar::register(
-    \Magento\Framework\Component\ComponentRegistrar::MODULE,
+declare(strict_types=1);
+
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(
+    ComponentRegistrar::MODULE,
     'Smile_ElasticsuiteCms',
     __DIR__
 );
