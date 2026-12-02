@@ -1,78 +1,47 @@
 <?php
-/**
- * DISCLAIMER
- *
- * Do not edit or add to this file if you wish to upgrade Smile Elastic Suite to newer
- * versions in the future.
- *
- * @category  Smile
- * @package   Smile\ElasticsuiteCms
- * @author    Fanny DECLERCK <fadec@smile.fr>
- * @copyright 2016 Smile
- * @license   Open Software License ("OSL") v. 3.0
- */
+
+declare(strict_types=1);
+
 namespace Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext;
 
+use LogicException;
+use Magento\Framework\Api\Search\Document;
+use Magento\Framework\Data\Collection\Db\FetchStrategyInterface;
+use Magento\Framework\Data\Collection\EntityFactoryInterface;
+use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\EntityManager\MetadataPool;
+use Magento\Framework\Event\ManagerInterface;
+use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
+use Magento\Framework\Search\ResponseInterface;
+use Magento\Search\Model\SearchEngine;
+use Magento\Store\Model\StoreManagerInterface;
+use Psr\Log\LoggerInterface;
+use Smile\ElasticsuiteCore\Search\Request\Builder;
 use Smile\ElasticsuiteCore\Search\RequestInterface;
-use Smile\ElasticsuiteCore\Search\Request\BucketInterface;
-use Magento\Framework\DB\Select;
 
 /**
  * Search engine product collection.
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
- *
- * @category  Smile
- * @package   Smile\ElasticsuiteCms
- * @author    Fanny DECLERCK <fadec@smile.fr>
  */
 class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
 {
-    /**
-     * @var QueryResponse
-     */
-    private $queryResponse;
+    private ResponseInterface $queryResponse;
 
-    /**
-     * @var \Smile\ElasticsuiteCore\Search\Request\Builder
-     */
-    private $requestBuilder;
+    private ?string $queryText = null;
 
-    /**
-     * @var \Magento\Search\Model\SearchEngine
-     */
-    private $searchEngine;
+    private string $searchRequestName;
 
-    /**
-     * @var string
-     */
-    private $queryText;
+    private array $filters = [];
 
-    /**
-     * @var string
-     */
-    private $searchRequestName;
+    private array $facets = [];
 
-    /**
-     * @var array
-     */
-    private $filters = [];
-
-    /**
-     * @var array
-     */
-    private $facets = [];
-
-    /**
-     * @var integer
-     */
-    private $storeId;
+    private int|string|null $storeId = null;
 
     /**
      * Constructor.
      *
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
-     *
      * @param \Magento\Framework\Data\Collection\EntityFactoryInterface    $entityFactory     Collection entity factory
      * @param \Psr\Log\LoggerInterface                                     $logger            Logger.
      * @param \Magento\Framework\Data\Collection\Db\FetchStrategyInterface $fetchStrategy     Db Fetch strategy.
@@ -85,31 +54,36 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
      * @param string                                                       $searchRequestName Search request
      * @param \Magento\Framework\DB\Adapter\AdapterInterface|null          $connection        Db Connection.
      * @param \Magento\Framework\Model\ResourceModel\Db\AbstractDb|null    $resource          DB connection.
-     *
      */
     public function __construct(
-        \Magento\Framework\Data\Collection\EntityFactoryInterface $entityFactory,
-        \Psr\Log\LoggerInterface $logger,
-        \Magento\Framework\Data\Collection\Db\FetchStrategyInterface $fetchStrategy,
-        \Magento\Framework\Event\ManagerInterface $eventManager,
-        \Magento\Store\Model\StoreManagerInterface $storeManager,
-        \Magento\Framework\EntityManager\MetadataPool $metadataPool,
-        \Smile\ElasticsuiteCore\Search\Request\Builder $requestBuilder,
-        \Magento\Search\Model\SearchEngine $searchEngine,
+        EntityFactoryInterface $entityFactory,
+        LoggerInterface $logger,
+        FetchStrategyInterface $fetchStrategy,
+        ManagerInterface $eventManager,
+        StoreManagerInterface $storeManager,
+        MetadataPool $metadataPool,
+        private Builder $requestBuilder,
+        private SearchEngine $searchEngine,
         $searchRequestName = 'cms_search_container',
-        ?\Magento\Framework\DB\Adapter\AdapterInterface $connection = null,
-        ?\Magento\Framework\Model\ResourceModel\Db\AbstractDb $resource = null
+        ?AdapterInterface $connection = null,
+        ?AbstractDb $resource = null
     ) {
+        parent::__construct(
+            $entityFactory,
+            $logger,
+            $fetchStrategy,
+            $eventManager,
+            $storeManager,
+            $metadataPool,
+            $connection,
+            $resource
+        );
 
-        parent::__construct($entityFactory, $logger, $fetchStrategy, $eventManager, $storeManager, $metadataPool, $connection, $resource);
-
-        $this->requestBuilder    = $requestBuilder;
-        $this->searchEngine      = $searchEngine;
         $this->searchRequestName = $searchRequestName;
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritdoc
      */
     public function getSize()
     {
@@ -121,13 +95,14 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritdoc
      */
     public function setOrder($attribute, $dir = self::SORT_ORDER_DESC)
     {
         if (!isset($this->_orders[$attribute]) || ($this->_orders[$attribute] !== $dir)) {
             $this->_orders[$attribute] = $dir;
-            // Reset Filter Rendering, because otherwise the new ordering will not be picked up by ::_renderFiltersBefore.
+            // Reset Filter Rendering, because otherwise the new ordering will not be picked up
+            // by ::_renderFiltersBefore.
             $this->_isFiltersRendered = false;
         }
 
@@ -135,10 +110,9 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     }
 
     /**
-     * Add filter by store
+     * Set the store id
      *
-     * @param int|array|\Magento\Store\Model\Store $storeId Store id
-     *
+     * @param int|string|null $storeId Store id
      * @return $this
      */
     public function setStoreId($storeId)
@@ -151,7 +125,7 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     /**
      * Returns current store id.
      *
-     * @return int
+     * @return int|string|null
      */
     public function getStoreId()
     {
@@ -163,10 +137,8 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
      *
      * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Method is inherited
      * @SuppressWarnings(PHPMD.UnusedFormalParameter) Method is inherited
-     *
      * @param int|array|\Magento\Store\Model\Store $store     Store
      * @param bool                                 $withAdmin With admin
-     *
      * @return $this
      */
     public function addStoreFilter($store, $withAdmin = true)
@@ -176,7 +148,7 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
         }
 
         if (is_array($store)) {
-            throw new \LogicException("Filtering on multiple stores is not allowed in search engine collections.");
+            throw new LogicException("Filtering on multiple stores is not allowed in search engine collections.");
         }
 
         return $this->setStoreId($store);
@@ -186,8 +158,7 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
      * Add search query filter
      *
      * @param string $query Search query text.
-     *
-     * @return \Smile\ElasticsuiteCatalog\Model\ResourceModel\Product\Fulltext\Collection
+     * @return $this
      */
     public function addSearchFilter($query)
     {
@@ -197,7 +168,7 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritdoc
      */
     public function addFieldToFilter($field, $condition = null)
     {
@@ -207,7 +178,11 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     }
 
     /**
-     * {@inheritDoc}
+     * Add attribute to sort order
+     *
+     * @param string $attribute Attribute code
+     * @param string $dir       Sort direction
+     * @return $this
      */
     public function addAttributeToSort($attribute, $dir = self::SORT_ORDER_ASC)
     {
@@ -222,7 +197,6 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
      * Return field faceted data from faceted search result.
      *
      * @param string $field Facet field.
-     *
      * @return array
      */
     public function getFacetedData($field)
@@ -231,6 +205,7 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
         $result = [];
         $aggregations = $this->queryResponse->getAggregations();
 
+        /** @var \Magento\Framework\Api\Search\BucketInterface|null $bucket */
         $bucket = $aggregations->getBucket($field);
 
         if ($bucket) {
@@ -244,9 +219,8 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     }
 
     /**
+     * @inheritdoc
      * @SuppressWarnings(PHPMD.CamelCaseMethodName)
-     *
-     * {@inheritDoc}
      */
     protected function _renderOrders()
     {
@@ -255,9 +229,8 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     }
 
     /**
+     * @inheritdoc
      * @SuppressWarnings(PHPMD.CamelCaseMethodName)
-     *
-     * {@inheritdoc}
      */
     protected function _renderFiltersBefore()
     {
@@ -270,10 +243,10 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
 
         // Filter search results. The pagination has to be resetted since it is managed by the engine itself.
         $docIds = array_map(
-            function (\Magento\Framework\Api\Search\Document $doc) {
+            function (Document $doc) {
                 return (int) $doc->getId();
             },
-            $this->queryResponse->getIterator()->getArrayCopy()
+            iterator_to_array($this->queryResponse->getIterator(), false)
         );
 
         if (empty($docIds)) {
@@ -283,13 +256,12 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
         $this->getSelect()->where('main_table.page_id IN (?)', ['in' => $docIds]);
         $this->_pageSize = false;
 
-        return parent::_renderFiltersBefore();
+        parent::_renderFiltersBefore();
     }
 
     /**
+     * @inheritdoc
      * @SuppressWarnings(PHPMD.CamelCaseMethodName)
-     *
-     * {@inheritDoc}
      */
     protected function _afterLoad()
     {
@@ -346,7 +318,7 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
     /**
      * Prepare sort orders for the request builder.
      *
-     * @return array()
+     * @return array
      */
     private function prepareSortOrders()
     {
@@ -366,7 +338,6 @@ class Collection extends \Magento\Cms\Model\ResourceModel\Page\Collection
      * (eg. category_ids => category.category_id).
      *
      * @param string $fieldName Field name to be mapped.
-     *
      * @return string
      */
     private function mapFieldName($fieldName)

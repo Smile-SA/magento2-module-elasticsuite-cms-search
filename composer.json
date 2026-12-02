@@ -35,7 +35,7 @@
         "smile/elasticsuite": "~2.11.0"
     },
     "require-dev": {
-        "smile/magento2-smilelab-quality-suite": "^1.0.4"
+        "smile/magento2-smilelab-quality-suite": "^3.0"
     },
     "autoload": {
         "files": [
@@ -44,5 +44,16 @@
         "psr-4": {
             "Smile\\ElasticsuiteCms\\": ""
         }
+    },
+    "config": {
+        "allow-plugins": {
+            "magento/composer-dependency-version-audit-plugin": true,
+            "magento/magento-composer-installer": false,
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "audit": {
+            "abandoned": "report"
+        },
+        "sort-packages": true
     }
 }
