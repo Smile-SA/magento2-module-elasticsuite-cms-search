@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DISCLAIMER
  * Do not edit or add to this file if you wish to upgrade Smile Elastic Suite to newer
@@ -10,12 +11,19 @@
  * @copyright 2016 Smile
  * @license   Open Software License ("OSL") v. 3.0
  */
+
+declare(strict_types=1);
+
 namespace Smile\ElasticsuiteCms\Block\Page;
 
+use Magento\Cms\Helper\Page;
+use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context as TemplateContext;
 use Magento\Search\Model\QueryFactory;
-use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\CollectionFactory as PageCollectionFactory;
+use Magento\Search\Model\QueryInterface;
 use Smile\ElasticsuiteCms\Helper\Configuration;
+use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\Collection;
+use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\CollectionFactory as PageCollectionFactory;
 
 /**
  * Plugin that happend custom fields dedicated to search configuration
@@ -26,34 +34,14 @@ use Smile\ElasticsuiteCms\Helper\Configuration;
  * @package  Smile\ElasticsuiteCms
  * @author   Fanny DECLERCK <fadec@smile.fr>
  */
-class Suggest extends \Magento\Framework\View\Element\Template
+class Suggest extends Template
 {
     /**
      * Name of field to get max results.
-     *
-     * @var string
      */
-    const MAX_RESULT = 'max_result';
+    public const MAX_RESULT = 'max_result';
 
-    /**
-     * @var QueryFactory
-     */
-    private $queryFactory;
-
-    /**
-     * @var Configuration
-     */
-    private $helper;
-
-    /**
-     * @var \Smile\ElasticsuiteCms\Model\ResourceModel\Page\Fulltext\Collection
-     */
-    private $pageCollection;
-
-    /**
-     * @var \Magento\Cms\Helper\Page
-     */
-    protected $cmsPage;
+    private Collection $pageCollection;
 
     /**
      * Suggest constructor.
@@ -67,18 +55,15 @@ class Suggest extends \Magento\Framework\View\Element\Template
      */
     public function __construct(
         TemplateContext $context,
-        QueryFactory $queryFactory,
+        private QueryFactory $queryFactory,
         PageCollectionFactory $pageCollectionFactory,
-        Configuration $helper,
-        \Magento\Cms\Helper\Page $cmsPage,
+        private Configuration $helper,
+        protected Page $cmsPage,
         array $data = []
     ) {
         parent::__construct($context, $data);
 
-        $this->queryFactory   = $queryFactory;
-        $this->helper         = $helper;
         $this->pageCollection = $this->initPageCollection($pageCollectionFactory);
-        $this->cmsPage        = $cmsPage;
     }
 
     /**
@@ -124,7 +109,7 @@ class Suggest extends \Magento\Framework\View\Element\Template
     /**
      * Returns query.
      *
-     * @return \Magento\Search\Model\Query
+     * @return QueryInterface
      */
     public function getQuery()
     {
@@ -154,9 +139,8 @@ class Suggest extends \Magento\Framework\View\Element\Template
     /**
      * Returns page url.
      *
-     * @param int $pageId Page id
-     *
-     * @return mixed
+     * @param string|null $pageId Page id
+     * @return string|null
      */
     public function getPageUrl($pageId)
     {
@@ -167,7 +151,6 @@ class Suggest extends \Magento\Framework\View\Element\Template
      * Init cms page collection.
      *
      * @param PageCollectionFactory $collectionFactory Cms page collection.
-     *
      * @return mixed
      */
     private function initPageCollection($collectionFactory)

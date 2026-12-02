@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DISCLAIMER
  * Do not edit or add to this file if you wish to upgrade Smile Elastic Suite to newer
@@ -10,14 +11,18 @@
  * @copyright 2016 Smile
  * @license   Open Software License ("OSL") v. 3.0
  */
+
+declare(strict_types=1);
+
 namespace Smile\ElasticsuiteCms\Model\Page\Indexer\Fulltext\Action;
 
-use Magento\Framework\Filter\RemoveTags;
-use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Indexer\Fulltext\Action\Full as ResourceModel;
+use InvalidArgumentException;
+use LogicException;
 use Magento\Cms\Model\Template\FilterProvider;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\AreaList;
-use Magento\Store\Model\App\Emulation;
+use Magento\Framework\Filter\RemoveTags;
+use Smile\ElasticsuiteCms\Model\ResourceModel\Page\Indexer\Fulltext\Action\Full as ResourceModel;
 
 /**
  * ElasticSearch CMS Pages full indexer
@@ -29,26 +34,6 @@ use Magento\Store\Model\App\Emulation;
 class Full
 {
     /**
-     * @var \Smile\ElasticsuiteCms\Model\ResourceModel\Page\Indexer\Fulltext\Action\Full
-     */
-    private $resourceModel;
-
-    /**
-     * @var \Magento\Cms\Model\Template\FilterProvider
-     */
-    private $filterProvider;
-
-    /**
-     * @var \Magento\Framework\App\AreaList
-     */
-    private $areaList;
-
-    /**
-     * @var \Magento\Framework\Filter\RemoveTags
-     */
-    private $stripTags;
-
-    /**
      * Constructor.
      *
      * @param ResourceModel  $resourceModel  Indexer resource model.
@@ -57,23 +42,18 @@ class Full
      * @param RemoveTags     $stripTags      HTML Tags remover
      */
     public function __construct(
-        ResourceModel $resourceModel,
-        FilterProvider $filterProvider,
-        AreaList $areaList,
-        RemoveTags $stripTags
+        private ResourceModel $resourceModel,
+        private FilterProvider $filterProvider,
+        private AreaList $areaList,
+        private RemoveTags $stripTags
     ) {
-        $this->resourceModel  = $resourceModel;
-        $this->filterProvider = $filterProvider;
-        $this->areaList       = $areaList;
-        $this->stripTags      = $stripTags;
     }
 
     /**
      * Get data for a list of cms in a store id.
      *
-     * @param integer    $storeId    Store id.
-     * @param array|null $cmsPageIds List of cms page ids.
-     *
+     * @param int    $storeId    Store id.
+     * @param int[]|null $cmsPageIds List of cms page ids.
      * @return \Traversable
      */
     public function rebuildStoreIndex($storeId, $cmsPageIds = null)
@@ -82,9 +62,9 @@ class Full
 
         try {
             $this->areaList->getArea(Area::AREA_FRONTEND)->load(Area::PART_DESIGN);
-        } catch (\InvalidArgumentException | \LogicException $exception) {
+        // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock.DetectedCatch
+        } catch (InvalidArgumentException | LogicException $exception) {
             // Can occur especially when magento sample data are triggering a full reindex.
-            ;
         }
 
         do {
@@ -101,10 +81,9 @@ class Full
      * Load a bulk of cms page data.
      *
      * @param int     $storeId    Store id.
-     * @param string  $cmsPageIds Cms page ids filter.
-     * @param integer $fromId     Load product with id greater than.
-     * @param integer $limit      Number of product to get loaded.
-     *
+     * @param int[]|null $cmsPageIds Cms page ids filter.
+     * @param int $fromId     Load product with id greater than.
+     * @param int $limit      Number of product to get loaded.
      * @return array
      */
     private function getSearchableCmsPage($storeId, $cmsPageIds = null, $fromId = 0, $limit = 100)
@@ -116,7 +95,6 @@ class Full
      * Parse template processor cms page content
      *
      * @param array $pageData Cms page data.
-     *
      * @return array
      */
     private function processPageData($pageData)

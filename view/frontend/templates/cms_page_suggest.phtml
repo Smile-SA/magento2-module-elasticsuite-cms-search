@@ -13,15 +13,23 @@
 * @license   Open Software License ("OSL") v. 3.0
 */
 -->
+<?php
+/** @var \Smile\ElasticsuiteCms\Block\Page\Suggest $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
 <?php if ($block->canShowBlock()): ?>
-   <div class="search results">
-      <h2><?php echo __('Results in cms pages.')?></h2>
+    <div class="search results">
+        <h2><?= $escaper->escapeHtml(__('Results in cms pages.')) ?></h2>
 
-       <ul>
-       <?php foreach ($block->getPageCollection() as $currentPage) : ?>
-            <li><a href="<?php echo $block->getPageUrl($currentPage->getId())?>"><?php echo $currentPage->getTitle(); ?></a></li>
-       <?php endforeach; ?>
-       </ul>
-       <a href="<?php echo $block->getShowAllUrl()?>"><?php echo __('Show more.')?></a>
-   </div>
+        <ul>
+        <?php foreach ($block->getPageCollection() as $currentPage): ?>
+            <li>
+                <a href="<?= $escaper->escapeUrl($block->getPageUrl($currentPage->getId())) ?>">
+                    <?= $escaper->escapeHtml($currentPage->getTitle()) ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+        </ul>
+        <a href="<?= $escaper->escapeUrl($block->getShowAllUrl()) ?>"><?= $escaper->escapeHtml(__('Show more.')) ?></a>
+    </div>
 <?php endif; ?>

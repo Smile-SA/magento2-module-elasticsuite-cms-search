@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DISCLAIMER :
  *
@@ -12,10 +13,11 @@
  * @license   Open Software License ("OSL") v. 3.0
  */
 
+declare(strict_types=1);
+
 namespace Smile\ElasticsuiteCms\Helper;
 
 use Smile\ElasticsuiteCore\Helper\AbstractConfiguration;
-use Magento\Store\Model\StoreManagerInterface;
 
 /**
  * Smile_ElasticsuiteCore search engine configuration default implementation.
@@ -28,16 +30,13 @@ class Configuration extends AbstractConfiguration
 {
     /**
      * Location of Elasticsuite cms page settings configuration.
-     *
-     * @var string
      */
-    const CONFIG_XML_PREFIX = 'smile_elasticsuite_cms/cms_settings';
+    public const CONFIG_XML_PREFIX = 'smile_elasticsuite_cms/cms_settings';
 
     /**
      * Retrieve a configuration value by its key
      *
      * @param string $key The configuration key
-     *
      * @return mixed
      */
     public function getConfigValue($key)

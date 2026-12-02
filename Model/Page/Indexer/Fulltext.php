@@ -1,4 +1,5 @@
 <?php
+
 /**
  * DISCLAIMER
  * Do not edit or add to this file if you wish to upgrade Smile Elastic Suite to newer
@@ -10,14 +11,18 @@
  * @copyright 2016 Smile
  * @license   Open Software License ("OSL") v. 3.0
  */
+
+declare(strict_types=1);
+
 namespace Smile\ElasticsuiteCms\Model\Page\Indexer;
 
-use Magento\Framework\Search\Request\DimensionFactory;
+use ArrayIterator;
+use Magento\Framework\Indexer\ActionInterface;
 use Magento\Framework\Indexer\SaveHandler\IndexerInterface;
+use Magento\Framework\Mview\ActionInterface as MviewActionInterface;
+use Magento\Framework\Search\Request\DimensionFactory;
 use Magento\Store\Model\StoreManagerInterface;
 use Smile\ElasticsuiteCms\Model\Page\Indexer\Fulltext\Action\Full;
-use Magento\Framework\Indexer\ActionInterface;
-use Magento\Framework\Mview\ActionInterface as MviewActionInterface;
 
 /**
  * Categories fulltext indexer
@@ -29,29 +34,9 @@ use Magento\Framework\Mview\ActionInterface as MviewActionInterface;
 class Fulltext implements ActionInterface, MviewActionInterface
 {
     /**
-     * @var string
+     * Indexer ID.
      */
-    const INDEXER_ID = 'elasticsuite_cms_page_fulltext';
-
-    /**
-     * @var IndexerInterface
-     */
-    private $indexerHandler;
-
-    /**
-     * @var StoreManagerInterface
-     */
-    private $storeManager;
-
-    /**
-     * @var DimensionFactory
-     */
-    private $dimensionFactory;
-
-    /**
-     * @var Full
-     */
-    private $fullAction;
+    public const INDEXER_ID = 'elasticsuite_cms_page_fulltext';
 
     /**
      * @param Full                  $fullAction       The full index action
@@ -60,22 +45,17 @@ class Fulltext implements ActionInterface, MviewActionInterface
      * @param DimensionFactory      $dimensionFactory The dimension factory
      */
     public function __construct(
-        Full $fullAction,
-        IndexerInterface $indexerHandler,
-        StoreManagerInterface $storeManager,
-        DimensionFactory $dimensionFactory
+        private Full $fullAction,
+        private IndexerInterface $indexerHandler,
+        private StoreManagerInterface $storeManager,
+        private DimensionFactory $dimensionFactory
     ) {
-        $this->fullAction = $fullAction;
-        $this->indexerHandler = $indexerHandler;
-        $this->storeManager = $storeManager;
-        $this->dimensionFactory = $dimensionFactory;
     }
 
     /**
      * Execute materialization on ids entities
      *
      * @param int[] $ids The ids
-     *
      * @return void
      */
     public function execute($ids)
@@ -84,7 +64,7 @@ class Fulltext implements ActionInterface, MviewActionInterface
 
         foreach ($storeIds as $storeId) {
             $dimension = $this->dimensionFactory->create(['name' => 'scope', 'value' => $storeId]);
-            $this->indexerHandler->deleteIndex([$dimension], new \ArrayObject($ids));
+            $this->indexerHandler->deleteIndex([$dimension], new ArrayIterator($ids));
             $this->indexerHandler->saveIndex([$dimension], $this->fullAction->rebuildStoreIndex($storeId, $ids));
         }
     }
@@ -106,7 +86,7 @@ class Fulltext implements ActionInterface, MviewActionInterface
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritdoc
      */
     public function executeList(array $pageIds)
     {
@@ -114,7 +94,7 @@ class Fulltext implements ActionInterface, MviewActionInterface
     }
 
     /**
-     * {@inheritDoc}
+     * @inheritdoc
      */
     public function executeRow($pageId)
     {
