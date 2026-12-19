@@ -1,0 +1,34 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    groups:
+      graycore-actions:
+        patterns:
+          - "graycoreio/github-actions-magento2*"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "2.10.x"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    groups:
+      graycore-actions:
+        patterns:
+          - "graycoreio/github-actions-magento2*"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "2.12.x"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    groups:
+      graycore-actions:
+        patterns:
+          - "graycoreio/github-actions-magento2*"
